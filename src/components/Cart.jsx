@@ -1,58 +1,61 @@
-import { cartSubtotal } from "../utils/cartQuantity";
+import { formatEuros, toCents } from "../utils/money";
 
-export default function Cart({ cart, isOpen, onClose, onRemove, onCheckout }) {
-  const subtotal = cart.reduce((sum, item) => sum + item.price, 0);
-
-  const tax = subtotal * 0.20;
-  const total = subtotal + tax;
-
+export default function Cart({ cart, charges, guestCount, isOpen, onClose, onRemove, onGroup, onCheckout }) {
   return (
     <aside id="cart-panel" className={`cart ${isOpen ? "cart--open" : ""}`} aria-hidden={!isOpen} inert={!isOpen}>
       <div className="cart-header">
-        <h2>Your Order</h2>
-        <button type="button" className="cart-close-btn" aria-label="Close order panel" onClick={onClose}>✕</button>
+        <h2>Ta commande</h2>
+        <button type="button" className="cart-close-btn" aria-label="Fermer le panier" onClick={onClose}>✕</button>
       </div>
 
       {cart.length === 0 ? (
-        <p className="cart-empty">No items yet.</p>
+        <p className="cart-empty">Aucun article pour l'instant.</p>
       ) : (
         <ul className="cart-list">
-          {cart.map((item, index) => (
-            <li key={index} className="cart-item">
+          {cart.map((item) => (
+            <li key={item.id} className="cart-item">
               <span className="cart-item-emoji">{item.emoji}</span>
               <div className="cart-item-details">
                 <span className="cart-item-name">{item.name}</span>
                 <span className="cart-item-qty">x{item.quantity}</span>
               </div>
-              <span className="cart-item-price">€{(item.price * item.quantity).toFixed(2)}</span>
-              <button className="remove-btn" onClick={() => onRemove()}>✕</button>
+              <span className="cart-item-price">{formatEuros(toCents(item.price) * item.quantity)}</span>
+              <button type="button" className="remove-btn" aria-label={`Retirer ${item.name}`} onClick={() => onRemove(item.id)}>✕</button>
             </li>
           ))}
         </ul>
       )}
 
       <div className="cart-totals">
-        <div className="cart-totals-row">
-          <span>Subtotal</span>
-          <span>€{subtotal.toFixed(2)}</span>
-        </div>
-        <div className="cart-totals-row">
-          <span>Tax (10%)</span>
-          <span>€{tax.toFixed(2)}</span>
-        </div>
-        <div className="cart-totals-row total">
-          <span>Total</span>
-          <span>€{total.toFixed(2)}</span>
-        </div>
+        <Totals charges={charges} className="cart-totals-row" totalClass="total" />
       </div>
 
-      <button
-        className="checkout-btn"
-        disabled={cart.length === 0}
-        onClick={onCheckout}
-      >
-        Place Order
+      {cart.length > 0 && (
+        <button type="button" className="modal-btn-secondary" onClick={onGroup}>
+          Commander à plusieurs{guestCount > 0 ? ` (${guestCount} invité${guestCount > 1 ? "s" : ""})` : ""}
+        </button>
+      )}
+      <button type="button" className="checkout-btn" disabled={cart.length === 0} onClick={onCheckout}>
+        Commander
       </button>
     </aside>
+  );
+}
+
+export function Totals({ charges, className, totalClass }) {
+  const rows = [
+    ["Sous-total", charges.itemsCents],
+    ["Livraison", charges.deliveryCents],
+    ["Frais de service", charges.serviceCents],
+    ["Pourboire", charges.tipCents],
+    ["Promotion", -charges.promoCents],
+  ];
+  return (
+    <>
+      {rows.map(([label, cents]) => (
+        <div key={label} className={className}><span>{label}</span><span>{formatEuros(cents)}</span></div>
+      ))}
+      <div className={`${className} ${totalClass}`}><span>Total TTC</span><span>{formatEuros(charges.totalCents)}</span></div>
+    </>
   );
 }
