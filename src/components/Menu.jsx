@@ -1,11 +1,14 @@
-const CATEGORIES = ["All", "Starters", "Mains", "Desserts"];
+import { formatEuros, toCents } from "../utils/money";
+
+const CATEGORIES = ["Tout", "Entrées", "Plats", "Desserts"];
 
 export default function Menu({ dishes, selectedCategory, onCategoryChange, onAddToCart }) {
-  const filteredDishes = dishes;
+  const filteredDishes =
+    selectedCategory === "Tout" ? dishes : dishes.filter((dish) => dish.category === selectedCategory);
 
   return (
     <section className="menu">
-      <h2>Menu</h2>
+      <h2>Carte</h2>
 
       <div className="category-filters">
         {CATEGORIES.map((cat) => (
@@ -27,9 +30,9 @@ export default function Menu({ dishes, selectedCategory, onCategoryChange, onAdd
               <h3>{dish.name}</h3>
               <p>{dish.description}</p>
               <div className="dish-footer">
-                <span className="dish-price">€{dish.price.toFixed(2)}</span>
+                <span className="dish-price">{formatEuros(toCents(dish.price))}</span>
                 <button className="add-btn" onClick={() => onAddToCart(dish)}>
-                  Add to cart
+                  Ajouter
                 </button>
               </div>
             </div>
